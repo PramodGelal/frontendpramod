@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>One-to-One Chat</title>
+</head>
+<body>
+
+<h3>One-to-One Chat App</h3>
+
+<label>Your username:</label>
+<input type="text" id="username" />
+<button onclick="connect()">Connect</button>
+
+<br/><br/>
+
+<label>Send message to:</label>
+<input type="text" id="recipient" />
+
+<br/><br/>
+
+<textarea id="chat" rows="10" cols="50" readonly></textarea><br/>
+
+<input type="text" id="message" size="40" />
+<button onclick="sendMessage()">Send</button>
+
+<script>
+    let ws;
+
+    function connect() {
+        const username = document.getElementById('username').value;
+        if (!username) {
+            alert("Please enter your username");
+            return;
+        }
+        ws = new WebSocket('ws://localhost:9090/chat?username=' + username);
+
+        ws.onopen = () => {
+            appendMessage("Connected as " + username);
+        };
+
+        ws.onmessage = (event) => {
+            appendMessage("Received: " + event.data);
+        };
+
+        ws.onclose = () => {
+            appendMessage("Disconnected");
+        };
+
+        ws.onerror = (err) => {
+            console.error("WebSocket error:", err);
+        };
+    }
+
+    function sendMessage() {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+            alert("WebSocket is not connected");
+            return;
+        }
+        const recipient = document.getElementById('recipient').value;
+        const message = document.getElementById('message').value;
+        if (!recipient || !message) {
+            alert("Recipient and message cannot be empty");
+            return;
+        }
+
+        ws.send(recipient + "|" + message);
+        appendMessage("You to " + recipient + ": " + message);
+        document.getElementById('message').value = '';
+    }
+
+    function appendMessage(msg) {
+        const chat = document.getElementById('chat');
+        chat.value += msg + "\n";
+        chat.scrollTop = chat.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
